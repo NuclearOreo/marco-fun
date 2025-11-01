@@ -17,8 +17,13 @@ impl Song {
 
 #[macro_export]
 macro_rules! query {
-    ( from $db:ident select $field:ident ) => {
-        $db.iter().map(|i| i.$field.clone()).collect()
+    ( from $db:ident select $( $field:ident ),+ ) => {
+        $db.iter().map(|i| ($(i.$field.clone()),+)).collect()
+    };
+    ( from $db:ident select $( $field:ident ),+ where $( $test_field:ident = $value:literal) and + ) => {
+        $db.iter()
+        .filter(|i| ( $(i.$test_field == $value)&&+ ))
+        .map(|i| ($(i.$field.clone()),+)).collect()
     };
 }
 
@@ -37,8 +42,8 @@ fn main() {
         Song::new("Come as you are".to_string(), "Nirvana".to_string(), 9),
     ];
 
-    let titles: Vec<String> = query!(from db select title);
+    let results: Vec<(String, i64)> =
+        query!(from db select title, rating where rating = 10 and artist = "Teddy Swims");
 
-    println!("{:#?}", titles);
-    println!("{:#?}", db);
+    println!("{:#?}", results);
 }
